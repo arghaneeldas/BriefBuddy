@@ -9,7 +9,7 @@ const fromWeb = require("node:module").createRequire(
 const ts = fromWeb("typescript"),
   React = fromWeb("react"),
   { renderToStaticMarkup } = fromWeb("react-dom/server");
-const fixture = {
+const fallbackFixture = {
   _id: "test",
   name: "Orchard market",
   domain: "E-commerce",
@@ -46,6 +46,9 @@ const fixture = {
   boards: [],
   versions: [],
 };
+const fixture = process.env.BB_RENDER_FIXTURE
+  ? JSON.parse(fs.readFileSync(process.env.BB_RENDER_FIXTURE, "utf8"))
+  : fallbackFixture;
 const list = [
   { ...fixture, total: 1, confirmed: 0, stage: "Discovery" },
   {
@@ -99,13 +102,22 @@ for (let n = -1; n < 12; n++) {
   assert.match(body, /<h[12]/);
   assert(!body.includes("undefined"));
   if (n === 0) {
-    assert.equal((body.match(/class="plane"/g) || []).length, 23);
+    assert.match(body, /class="vista"/);
+    assert.match(body, /Use dark mode/);
+    assert.match(body, /Pinned projects/);
+    assert.equal((body.match(/class="pin"/g) || []).length, list.length);
     assert.equal((body.match(/class="entry"/g) || []).length, list.length);
     assert.match(body, /Pause motion/);
     assert.match(body, /Search projects/);
   }
   if (n > 1) assert.equal((body.match(/aria-current="page"/g) || []).length, 1);
-  if (n === 4) assert.match(body, /class="interview"/);
+  if (n === 4)
+    assert.match(
+      body,
+      Object.keys(fixture.questions).length
+        ? /class="interview"/
+        : /Discovery questions resolved/,
+    );
   if (n === 3) assert.match(body, /Search requirements/);
   if (n === -1) assert(!body.includes('class="mast"'));
   if (process.env.PREVIEW_DIR) {

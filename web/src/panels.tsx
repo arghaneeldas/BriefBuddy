@@ -1,6 +1,14 @@
 import { useState, useRef, useEffect } from "react";
 import {
   Check,
+  Box,
+  Folder,
+  Star,
+  CalendarDays,
+  ShoppingBag,
+  Smartphone,
+  Monitor,
+  Building2,
   ArrowUpRight,
   ChevronRight,
   FileText,
@@ -68,60 +76,81 @@ export function Illustration() {
     </div>
   );
 }
-export function Folio({ motion }: { motion: boolean }) {
-  const [angle, turn] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
+const domainIcons: Record<string, typeof Box> = {
+  Booking: CalendarDays,
+  "E-commerce": ShoppingBag,
+  "Mobile application": Smartphone,
+  Portfolio: Monitor,
+  Enterprise: Building2,
+  SaaS: Box,
+};
+export function DomainIcon({ domain }: { domain: string }) {
+  const Icon = domainIcons[domain] || Folder;
   return (
-    <div
-      className="folio"
-      ref={ref}
-      aria-hidden="true"
-      onPointerMove={(e) => {
-        if (!motion || e.pointerType !== "mouse") return;
-        const r = ref.current!.getBoundingClientRect();
-        turn(Math.round(42 * ((e.clientX - r.left) / r.width - 0.5)));
-      }}
-      onPointerLeave={() => turn(0)}
-    >
-      <div
-        className="sculpture"
-        style={{
-          transform: "rotateX(58deg) rotateZ(" + (-32 + angle) + "deg)",
-        }}
-      >
-        {Array.from({ length: 23 }, (_, i) => (
-          <div
-            key={i}
-            className="plane"
-            style={{
-              transform:
-                "translateZ(" +
-                (i - 11) * 5.25 +
-                "px) rotateZ(" +
-                (i - 11) * 3.3 +
-                "deg)",
-              animationDelay: i * 33 + "ms",
-            }}
-          >
-            {i === 22 && (
-              <svg
-                viewBox="0 0 200 140"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              >
-                <path d="M18 18H110 M18 25H72 M18 110H60 M18 117H92 M164 18H183 M173.5 9V27" />
-                <circle cx="157" cy="99" r="21" fill="currentColor" />
-                <path d="M147 99H167 M158 90L167 99L158 108" stroke="#fff" />
-              </svg>
-            )}
-          </div>
-        ))}
-      </div>
+    <i className="domain" data-domain={domain}>
+      <Icon size={17} strokeWidth={1.8} />
+    </i>
+  );
+}
+export function Landscape() {
+  return (
+    <div className="vista" aria-hidden="true">
+      <svg viewBox="0 0 1200 210" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1">
+            <stop stopColor="#9daee4" />
+            <stop offset=".54" stopColor="#e1d8f6" />
+            <stop offset="1" stopColor="#ffd8c4" />
+          </linearGradient>
+          <radialGradient id="light">
+            <stop stopColor="#fff3d3" />
+            <stop offset="1" stopColor="#ffccbf" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="near" x2=".9" y2=".3">
+            <stop stopColor="#353b76" />
+            <stop offset="1" stopColor="#6868a6" />
+          </linearGradient>
+          <filter id="grain">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency=".7"
+              numOctaves="3"
+              stitchTiles="stitch"
+            />
+          </filter>
+        </defs>
+        <path fill="url(#sky)" d="M0 0H1200V210H0Z" />
+        <ellipse cx="765" cy="120" rx="447" ry="185" fill="url(#light)" />
+        <circle className="sunrise" cx="765" cy="107" r="37" fill="#fff8df" />
+        <path
+          fill="#b5acdb"
+          d="M0 100Q145 20 300 89T560 122L622 97L689 115Q754 144 794 122L918 64L990 90L1200 42V210H0Z"
+        />
+        <path
+          fill="#918dc7"
+          d="M0 35C183 27 254 185 431 120S617 129 760 154Q938 132 1020 82T1200 62V210H0Z"
+        />
+        <path
+          fill="#777cba"
+          d="M0 71Q124 49 309 146T717 145Q821 165 881 135T1102 86L1200 32V210H0Z"
+        />
+        <path
+          fill="#6069a9"
+          d="M0 120 Q132 82 293 127T572 169Q667 151 794 169T1052 130L1200 93V210H0Z"
+        />
+        <path
+          fill="url(#near)"
+          d="M0 93C210 109 250 182 412 164S548 208 717 179S974 196 1200 104V210H0Z"
+        />
+        <path
+          fill="#2e356d"
+          d="M0 159Q174 116 351 186T788 202C970 193 1096 136 1200 155V210H0Z"
+        />
+        <path filter="url(#grain)" opacity=".14" d="M0 0H1200V210H0Z" />
+      </svg>
     </div>
   );
 }
-
 export function Jump({
   items,
   nav,
@@ -147,7 +176,7 @@ export function Jump({
   }, []);
   const options = [
     ...nav.slice(0, current ? nav.length : 2).map((n, i) => ({
-      name: i === 0 ? "Project index" : i === 1 ? "New project" : n,
+      name: i === 0 ? "Projects" : i === 1 ? "New project" : n,
       type: "Page",
       run: () => onPage(i),
     })),
@@ -228,9 +257,13 @@ export function Jump({
 export function ProjectList({
   items,
   onOpen,
+  pins,
+  pin,
 }: {
   items: Row[];
   onOpen: (x: Row) => void;
+  pins: string[];
+  pin: (id: string) => void;
 }) {
   const [q, search] = useState(""),
     [filter, setFilter] = useState("All");
@@ -284,41 +317,53 @@ export function ProjectList({
       </div>
       <div className="registerList" key={filter}>
         <div className="registerHead">
-          <span>No.</span>
+          <span />
           <span>Project</span>
           <span>Stage</span>
           <span>Confirmed</span>
           <span />
         </div>
         {list.map((x, i) => (
-          <button
-            className="entry"
-            key={x._id}
-            onClick={() => onOpen(x)}
-            style={{ animationDelay: Math.min(10, i) * 40 + "ms" }}
-          >
-            <span className="seq">{String(i + 1).padStart(2, "0")}</span>
-            <span className="entryTitle">
-              <strong>{x.name}</strong>
-              <span>
-                {x.domain} &nbsp; / &nbsp; v{x.version}
-              </span>
-            </span>
-            <span className="stage" data-stage={x.stage}>
-              {x.stage}
-            </span>
-            <span className="ratio">
-              <progress
-                aria-label={x.name + " confirmed requirements"}
-                value={x.confirmed || 0}
-                max={x.total || 1}
+          <div className="rowWrap" key={x._id}>
+            <button
+              className="pin"
+              aria-label={(pins.includes(x._id) ? "Unpin " : "Pin ") + x.name}
+              aria-pressed={pins.includes(x._id)}
+              onClick={() => pin(x._id)}
+            >
+              <Star
+                size={15}
+                fill={pins.includes(x._id) ? "currentColor" : "none"}
               />
-              {x.confirmed || 0} / {x.total || 0}
-            </span>
-            <span className="visit">
-              <ArrowUpRight size={23} />
-            </span>
-          </button>
+            </button>
+            <button
+              className="entry"
+              onClick={() => onOpen(x)}
+              style={{ animationDelay: Math.min(10, i) * 40 + "ms" }}
+            >
+              <DomainIcon domain={x.domain} />
+              <span className="entryTitle">
+                <strong>{x.name}</strong>
+                <span>
+                  {x.domain} &nbsp; / &nbsp; v{x.version}
+                </span>
+              </span>
+              <span className="stage" data-stage={x.stage}>
+                {x.stage}
+              </span>
+              <span className="ratio">
+                <progress
+                  aria-label={x.name + " confirmed requirements"}
+                  value={x.confirmed || 0}
+                  max={x.total || 1}
+                />
+                {x.confirmed || 0} / {x.total || 0}
+              </span>
+              <span className="visit">
+                <ChevronRight size={16} />
+              </span>
+            </button>
+          </div>
         ))}
         {!list.length && (
           <div className="first">

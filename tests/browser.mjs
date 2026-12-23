@@ -22,8 +22,11 @@ try {
       )
         throw Error("Horizontal overflow at " + width);
     };
-    await page.getByRole("heading", { name: /Project index/ }).waitFor();
+    await page.getByRole("heading", { name: "Projects" }).waitFor();
     await checkWidth();
+    await click("Use dark mode");
+    await page.locator(".darkDesk").waitFor();
+    await click("Use light mode");
     await click("Pause motion");
     await click("Enable motion");
     await page.keyboard.press("Control+k");
@@ -69,8 +72,10 @@ try {
       )
     )
       throw Error("Horizontal overflow");
-    await click("BriefBuddy project index");
+    await page.locator(".trail button").click();
     await page.locator(".entry").first().waitFor();
+    await click("Pin Test booking");
+    await click("Unpin Test booking");
     await page.getByLabel("Search projects").fill("no such project");
     await click("Clear filters");
     await page.locator(".entry").first().waitFor();
@@ -78,7 +83,7 @@ try {
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (
       (await page
-        .locator(".plane")
+        .locator(".sunrise")
         .first()
         .evaluate((el) => getComputedStyle(el).animationName)) !== "none"
     )

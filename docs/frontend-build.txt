@@ -4,7 +4,7 @@ transforming...
 rendering chunks...
 computing gzip size...
 dist/index.html                   0.41 kB │ gzip:  0.28 kB
-dist/assets/index-C-wHrJBk.css   30.85 kB │ gzip:  8.38 kB
-dist/assets/index-CoiD7RG1.js   221.64 kB │ gzip: 70.01 kB
+dist/assets/index-CF4djoES.css   29.54 kB │ gzip:  8.30 kB
+dist/assets/index-8n4jIJkT.js   229.04 kB │ gzip: 72.40 kB
 
-✓ built in 304ms
+✓ built in 235ms
