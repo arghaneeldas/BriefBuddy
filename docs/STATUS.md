@@ -10,10 +10,10 @@ The original workspace had no checkout. The shared folder contained a proposal a
 |3|Seven templates, follow-ups, authenticated clarifications, browser form|Visual QA and broader question coverage|
 |4|24-section versioned proposals|Review generated prose against broader inputs|
 |5|Seven rule checks, 29 events and optional assisted review|Live Gemini, worker recovery, WebSocket progress|
-|6|Scope preview, cycle checks and transitive impact|Interactive graph and estimation validation|
+|6|Scope preview, cycle checks and transitive impact|Browser graph QA and estimation validation|
 |7|Criteria, two test templates per item and trace IDs|Domain-specific metrics and execution coverage|
 |8|Approval, SHA-256 ledger and two PDF exports|External anchoring, retention and restore drills|
-|9|10 isolated ASGI tests, TypeScript build, Ruff, Compose, CI and demo|Live services, browser checks, hosting and acceptance|
+|9|13 isolated ASGI tests, TypeScript build, Ruff, Compose, CI and demo|Live services, browser checks, hosting and acceptance|
 
 BB-P2-006 PARTIALLY VERIFIED — live Redis/ARQ pending
 BB-P2-007 PARTIALLY VERIFIED — Chrome QA and screenshots pending

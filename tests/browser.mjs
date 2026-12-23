@@ -8,8 +8,9 @@ try {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
     page.setDefaultTimeout(10000);
     await page.goto("http://localhost:8000");
+    await page.getByRole("button", { name: /Create an account/ }).click();
     await page.getByLabel("Email").fill(randomUUID() + "@example.test");
-    await page.getByLabel("Password").fill(randomUUID());
+    await page.getByLabel("Password", { exact: true }).fill(randomUUID());
     const click = async (name) =>
       page.getByRole("button", { name, exact: true }).click();
     await click("Create account");

@@ -33,9 +33,7 @@ class Memory:
 
     def list(self, u):
         return [
-            {"_id": p["_id"], "name": p["name"]}
-            for p in self.tables["projects"].values()
-            if u in p["access"]
+            deepcopy(p) for p in self.tables["projects"].values() if u in p["access"]
         ]
 
 
@@ -352,3 +350,61 @@ class Flow(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValidationError):
             Observation.model_validate({**item.model_dump(), "approval": "Approved"})
         await self.act("board", 503, status="synthetic")
+
+    async def test_dashboard_summary(self):
+        await self.act("ingest", text="Sell apples. Offer gift cards.")
+        await self.act("decision", target="R1", status="Confirmed")
+        listing = (await self.c.send("projects"))["projects"][0]
+        self.assertEqual(
+            (listing["stage"], listing["confirmed"], listing["total"]),
+            ("Discovery", 1, 2),
+        )
+        self.assertNotIn("sources", listing)
+        self.assertNotIn("ledger", listing)
+        await self.act("generate")
+        self.assertEqual(
+            (await self.c.send("projects"))["projects"][0]["stage"], "Draft"
+        )
+
+    async def test_revoke_and_invite_privacy(self):
+        await self.other.send(
+            "auth/register", dict(self.creds, email="read@example.test")
+        )
+        code = uuid4().hex
+        await self.act("invite", text=code, status="Client")
+        first = self.p["pendingInvites"][0]["id"]
+        await self.act("revoke", target=first)
+        self.assertEqual(self.p["pendingInvites"], [])
+        await self.other.send("join", {"project": self.p["_id"], "token": code}, 404)
+        code = uuid4().hex
+        await self.act("invite", text=code, status="Viewer")
+        await self.act("invite", text=uuid4().hex, status="Client")
+        target = self.p["pendingInvites"][-1]["id"]
+        joined = await self.other.send(
+            "join", {"project": self.p["_id"], "token": code}
+        )
+        self.assertEqual(joined["pendingInvites"], [])
+        await self.other.send(
+            self.url,
+            {
+                "action": "revoke",
+                "key": uuid4().hex,
+                "target": target,
+                "version": joined["version"],
+            },
+            403,
+        )
+
+    async def test_expired_invite(self):
+        from datetime import UTC, datetime, timedelta
+        from unittest.mock import patch
+
+        await self.other.send(
+            "auth/register", dict(self.creds, email="late@example.test")
+        )
+        code = uuid4().hex
+        with patch("server.actions.datetime") as clock:
+            clock.now.return_value = datetime.now(UTC) - timedelta(days=2)
+            clock.fromisoformat.side_effect = datetime.fromisoformat
+            await self.act("invite", text=code, status="Viewer")
+        await self.other.send("join", {"project": self.p["_id"], "token": code}, 404)

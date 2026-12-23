@@ -42,3 +42,11 @@ Without REDIS_URL the server handles review in the request. For queued processin
 Run `python -m unittest discover -s tests -v` for the isolated API suite. It uses test storage only. Run `python tests/live.py` against a running local Compose stack to test a real worker, Redis and MongoDB. For the browser check, install Playwright in the repository root with `npm install --no-save --package-lock=false playwright`, install Chromium with `npx playwright install chromium` and run `node tests/browser.mjs`. Both live tests create synthetic records. Run them only against a disposable local environment.
 
 See docs/ENGINEERING.md for architecture, validation scope and release risks. docs/STATUS.md tracks the full requested backlog. This is a new implementation. No previous test history is assumed.
+
+## Workspace refresh
+
+Use the same Compose project name when upgrading a previous local installation. For the default BriefBuddy folder run `docker compose -p briefbuddy up -d --build` from the directory with compose.yaml. This reuses the named volumes. Do not use the volume removal option. A custom deployment should retain its existing project name, environment variables and storage settings.
+
+Sign in with your existing credentials or select Create an account. New invitations expire after 24 hours. Old, unused codes stay valid until used or revoked by the owner in Settings. The dashboard counts your projects by stage, search matches names and domains, and requirement search covers IDs, text and evidence. Under Change intelligence, select a connected requirement to explore its prerequisites and dependants. Switching focus replaces unsaved preview text.
+
+For a browser-independent rendering check run `node tests/render.cjs` after installing web dependencies. This uses synthetic fixtures and covers initial markup only. Browser layout and interaction checks require the running build.

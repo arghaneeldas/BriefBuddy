@@ -2,6 +2,12 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Layers,
+  Eye,
+  EyeOff,
+  Mail,
+  LockKeyhole,
+  Search,
+  PlayCircle,
   LayoutGrid,
   FolderOpen,
   MessagesSquare,
@@ -24,6 +30,14 @@ import {
   RefreshCw,
 } from "lucide-react";
 import "./style.css";
+import {
+  NextStep,
+  Illustration,
+  Contours,
+  Portfolio,
+  ProjectList,
+  Relations,
+} from "./panels";
 
 type Row = Record<string, any>;
 type Project = Row & {
@@ -102,8 +116,11 @@ function App() {
     [page, go] = useState(0),
     [error, err] = useState(""),
     [busy, wait] = useState(false),
-    [register, reg] = useState(true),
+    [register, reg] = useState(false),
     [menu, toggle] = useState(false);
+  const [visible, showPassword] = useState(false);
+  const [query, search] = useState(""),
+    [filter, setFilter] = useState("All");
   const [progress, progressText] = useState("");
   const [filename, fileName] = useState("");
   const [text, write] = useState(""),
@@ -163,6 +180,9 @@ function App() {
   }, [p?._id, p?.version]);
   function navigate(n: number) {
     go(n);
+    window.scrollTo(0, 0);
+    search("");
+    setFilter("All");
     toggle(false);
     err("");
     show(undefined);
@@ -239,34 +259,27 @@ function App() {
     return (
       <div className="auth">
         <div className="intro">
-          <Brand />
-          <div>
-            <small>PROJECT DISCOVERY</small>
+          <Contours />
+          <div className="tagline">
+            <small>Project discovery</small>
             <h1>
-              From a conversation
+              From conversation
               <br />
-              to a clear brief.
+              to <em>clarity.</em>
             </h1>
             <p>
-              Find missing details, review trade-offs and trace every decision
-              back to its source.
+              Turn client conversations into a project brief your whole team can
+              review.
             </p>
           </div>
-          <div className="flow">
-            {[
-              "Client conversation",
-              "Evidence & clarification",
-              "Stakeholder review",
-              "Human approval",
-            ].map((s, i) => (
-              <div key={s}>
-                <span>0{i + 1}</span>
-                {s}
-              </div>
-            ))}
-          </div>
+          <Illustration />
+          <a href="/pitch.html" target="_blank" rel="noreferrer">
+            <PlayCircle size={18} /> See how BriefBuddy works{" "}
+            <ArrowRight size={15} />
+          </a>
         </div>
         <main>
+          <Brand />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -277,24 +290,48 @@ function App() {
               });
             }}
           >
-            <h2>{register ? "Create your workspace" : "Welcome back"}</h2>
-            <p>Use synthetic project data for this build.</p>
+            <h2>{register ? "Create your account" : "Welcome back"}</h2>
+            <p>
+              {register
+                ? "Start your first project with a free local account."
+                : "Sign in to your BriefBuddy workspace."}
+            </p>
             {message}
             <label>
-              Email
-              <input name="email" type="email" required autoComplete="email" />
+              Email address
+              <span className="field">
+                <Mail size={18} />
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@company.com"
+                />
+              </span>
             </label>
-            <label>
-              Password
+            <label htmlFor="password">Password</label>
+            <div className="field">
+              <LockKeyhole size={18} />
               <input
-                type="password"
+                id="password"
+                type={visible ? "text" : "password"}
                 name="password"
                 minLength={10}
                 required
-                placeholder="At least 10 characters"
+                placeholder={
+                  register ? "At least 10 characters" : "Enter your password"
+                }
                 autoComplete={register ? "new-password" : "current-password"}
               />
-            </label>
+              <button
+                type="button"
+                aria-label={visible ? "Hide password" : "Show password"}
+                onClick={() => showPassword(!visible)}
+              >
+                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
             <button disabled={busy}>
               {register ? "Create account" : "Sign in"} <ArrowRight size={16} />
             </button>
@@ -303,12 +340,18 @@ function App() {
               className="soft"
               onClick={() => {
                 reg(!register);
+                showPassword(false);
                 err("");
               }}
             >
-              {register ? "Already registered? Sign in" : "Create an account"}
+              {register ? "Already registered?" : "New to BriefBuddy?"}{" "}
+              <b>{register ? "Sign in" : "Create an account"}</b>
             </button>
           </form>
+          <div className="privacy">
+            <ShieldCheck size={15} />
+            Demo workspace · Use synthetic data only
+          </div>
         </main>
       </div>
     );
@@ -338,38 +381,36 @@ function App() {
       </select>
     </label>
   );
+  const filtered = rows.filter(
+    (r) =>
+      (filter === "All" || r.status === filter) &&
+      [r.id, r.source, r.text, r.quote]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+  );
   const projects = (
     <>
       <div className="line">
         <h2>Your projects</h2>
-        <button onClick={() => navigate(1)}>
+        <button
+          onClick={() =>
+            page === 1
+              ? document
+                  .querySelector<HTMLInputElement>('input[name="name"]')
+                  ?.focus()
+              : navigate(1)
+          }
+        >
           <Plus size={16} /> New project
         </button>
       </div>
-      {account.projects.length ? (
-        account.projects.map((x: Row) => (
-          <button
-            className="project"
-            key={x._id}
-            onClick={() =>
-              task(async () => open(await request("projects/" + x._id)))
-            }
-          >
-            <FolderOpen />
-            <div>
-              {x.name}
-              <p>
-                {x.domain} · v{x.version}
-              </p>
-            </div>
-            <ChevronRight />
-          </button>
-        ))
-      ) : (
-        <Empty>
-          Create a project to turn your first conversation into a brief.
-        </Empty>
-      )}
+      <ProjectList
+        items={account.projects}
+        onOpen={(x) =>
+          task(async () => open(await request("projects/" + x._id)))
+        }
+      />
     </>
   );
   return (
@@ -383,7 +424,9 @@ function App() {
           const Icon = icons[i];
           return (
             <React.Fragment key={n}>
-              {i === 2 && <small>{p?.name || "Open a project"}</small>}
+              {i === 0 && <small>Workspace</small>}
+              {i === 2 && <small>{p?.name || "Project tools"}</small>}
+              {i === 7 && <small>Review & delivery</small>}
               <button
                 disabled={i > 1 && !p}
                 className={page === i ? "active" : ""}
@@ -420,14 +463,38 @@ function App() {
           <button className="mobile" onClick={() => toggle(true)}>
             <Menu /> Menu
           </button>
-          <span>{page > 1 ? p?.name : "Workspace"}</span>
+          <span className="crumb">
+            <Layers size={16} />
+            {page > 1 ? p?.name : "Workspace"}
+            <ChevronRight size={14} /> {nav[page]}
+          </span>
           <span>
             {page > 1 ? p?.role + " · v" + p?.version : "Synthetic data only"}
           </span>
         </header>
         <div className="wrap">
           <div className="line">
-            <h1>{nav[page]}</h1>
+            <div>
+              <h1>{nav[page]}</h1>
+              <p className="summary">
+                {
+                  [
+                    "Track project discovery and review progress.",
+                    "Set up a workspace or join a collaborator.",
+                    "Add the source material for your brief.",
+                    "Review each candidate against the original evidence.",
+                    "Resolve open questions with the client.",
+                    "Build and refine the project specification.",
+                    "Compare seven stakeholder perspectives.",
+                    "Explore dependencies before changing scope.",
+                    "Review criteria and the tests linked to them.",
+                    "Check decisions and sign off on the current version.",
+                    "Export a specification or review record.",
+                    "Manage access to this project.",
+                  ][page]
+                }
+              </p>
+            </div>
             {p && page > 1 && (
               <button
                 className="soft"
@@ -452,26 +519,26 @@ function App() {
           <fieldset disabled={busy || (stale && page > 1)}>
             {page === 0 && (
               <>
-                <section className="hero">
-                  <small>DISCOVERY WORKSPACE</small>
-                  <h2>
-                    Every requirement explained.
-                    <br />
-                    Every decision accountable.
-                  </h2>
-                  <p>
-                    Start with a client conversation. Keep the original words
-                    alongside each decision.
-                  </p>
-                  <a
-                    className="soft"
-                    href="/pitch.html"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    View the demo presentation
-                  </a>
-                </section>
+                <Portfolio items={account.projects} />
+                {!account.projects.length && (
+                  <section className="hero">
+                    <Contours />
+                    <small>Getting started</small>
+                    <h2>Turn your notes into a brief.</h2>
+                    <p>
+                      Capture a conversation, resolve open questions and review
+                      the proposal with your team.
+                    </p>
+                    <a
+                      className="soft"
+                      href="/pitch.html"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <PlayCircle size={16} /> View walkthrough
+                    </a>
+                  </section>
+                )}
                 {projects}
               </>
             )}
@@ -574,6 +641,7 @@ function App() {
                     </button>
                   ))}
                 </div>
+                <NextStep p={p} page={page} navigate={navigate} />
                 {page === 2 && (
                   <>
                     {owner && (
@@ -676,8 +744,55 @@ function App() {
                     {!rows.length && (
                       <Empty>Add a conversation to begin.</Empty>
                     )}
-                    {rows.map((r) => (
-                      <section key={r.id}>
+                    {rows.length > 0 && (
+                      <div className="filters">
+                        <label>
+                          <Search size={17} />
+                          <input
+                            aria-label="Search requirements"
+                            placeholder="Search requirements or evidence"
+                            value={query}
+                            onChange={(e) => search(e.target.value)}
+                          />
+                        </label>
+                        <select
+                          value={filter}
+                          aria-label="Decision status"
+                          onChange={(e) => setFilter(e.target.value)}
+                        >
+                          {[
+                            "All",
+                            "Suggested",
+                            "Unclear",
+                            "Contradictory",
+                            "Confirmed",
+                            "Deferred",
+                            "Rejected",
+                          ].map((v) => (
+                            <option key={v} value={v}>
+                              {v === "All" ? "All decisions" : v} (
+                              {
+                                rows.filter(
+                                  (r) => v === "All" || r.status === v,
+                                ).length
+                              }
+                              )
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                    {rows.length > 0 && !filtered.length && (
+                      <Empty>
+                        No matching requirements. Try a different filter.
+                      </Empty>
+                    )}
+                    {filtered.map((r) => (
+                      <section
+                        key={r.id}
+                        className="requirement"
+                        data-status={r.status}
+                      >
                         <small>
                           {r.id} · {r.status}{" "}
                           {r.conflict && " · Check against " + r.conflict}
@@ -877,10 +992,17 @@ function App() {
                     {board && (
                       <>
                         <h2>
-                          Review of v{board.version} · {board.verdict}
+                          {p.draft["Virtual Boardroom results"]?.includes(
+                            board.id,
+                          )
+                            ? "Review"
+                            : "Previous review"}{" "}
+                          of v{board.version} · {board.verdict}
                         </h2>
                         <details>
-                          <summary>Meeting timeline</summary>
+                          <summary>
+                            Meeting timeline · {board.events.length} events
+                          </summary>
                           {board.events.map((e: Row, i: number) => (
                             <p key={i}>
                               {i + 1}. {e.role} · {e.stage} ·{" "}
@@ -890,40 +1012,42 @@ function App() {
                             </p>
                           ))}
                         </details>
-                        {board.reviews.map((x: Row) => (
-                          <section key={x.role}>
-                            <small>{x.assessment}</small>
-                            <h3>{x.role}</h3>
-                            {x.advice && (
-                              <>
-                                <small>
-                                  Gemini recommendation ·{" "}
-                                  {x.reply.recommendation}
-                                </small>
-                                <p>{x.advice.observation}</p>
-                                <blockquote>
-                                  {x.advice.source} · {x.advice.quote}
-                                </blockquote>
-                                <p>
-                                  Challenge to next reviewer ·{" "}
-                                  {x.advice.challenge}
-                                </p>
-                                <p>
-                                  Response to previous reviewer ·{" "}
-                                  {x.reply.answer}
-                                </p>
-                                <blockquote>
-                                  {x.reply.source} · {x.reply.quote}
-                                </blockquote>
-                              </>
-                            )}
-                            {x.issues.map((i: string) => (
-                              <p key={i}>{i}</p>
-                            ))}
-                            <blockquote>{x.challenge}</blockquote>
-                            <p>{x.response}</p>
-                          </section>
-                        ))}
+                        <div className="reviewgrid">
+                          {board.reviews.map((x: Row) => (
+                            <section key={x.role} data-status={x.assessment}>
+                              <small>{x.assessment}</small>
+                              <h3>{x.role}</h3>
+                              {x.advice && (
+                                <>
+                                  <small>
+                                    Gemini recommendation ·{" "}
+                                    {x.reply.recommendation}
+                                  </small>
+                                  <p>{x.advice.observation}</p>
+                                  <blockquote>
+                                    {x.advice.source} · {x.advice.quote}
+                                  </blockquote>
+                                  <p>
+                                    Challenge to next reviewer ·{" "}
+                                    {x.advice.challenge}
+                                  </p>
+                                  <p>
+                                    Response to previous reviewer ·{" "}
+                                    {x.reply.answer}
+                                  </p>
+                                  <blockquote>
+                                    {x.reply.source} · {x.reply.quote}
+                                  </blockquote>
+                                </>
+                              )}
+                              {x.issues.map((i: string) => (
+                                <p key={i}>{i}</p>
+                              ))}
+                              <blockquote>{x.challenge}</blockquote>
+                              <p>{x.response}</p>
+                            </section>
+                          ))}
+                        </div>
                       </>
                     )}
                   </>
@@ -994,14 +1118,14 @@ function App() {
                     ) : (
                       <Empty>Add requirements first.</Empty>
                     )}
-                    <section>
-                      <h2>Dependency map</h2>
-                      {rows.map((r) => (
-                        <p key={r.id}>
-                          {r.id} → {r.depends.join(", ") || "Independent"}
-                        </p>
-                      ))}
-                    </section>
+                    <Relations
+                      rows={rows}
+                      selected={rid}
+                      choose={(id) => {
+                        pick(id);
+                        show(undefined);
+                      }}
+                    />
                     {p.changes.map((x) => (
                       <section key={x.at}>
                         <small>
@@ -1021,7 +1145,12 @@ function App() {
                       {p.quality.length} criteria reviewed
                     </h2>
                     <p>
-                      These are test plans. Execution results are not implied.
+                      These plans still need to be tested.
+                      <progress
+                        aria-label="Reviewed criteria"
+                        max={p.quality.length || 1}
+                        value={p.quality.filter((x) => x.reviewed).length}
+                      />
                     </p>
                     {p.quality.map((x) => (
                       <section key={x.id + x.criterion}>
@@ -1181,8 +1310,37 @@ function App() {
                             Create {status} code
                           </button>
                         ))}
+                        {p.pendingInvites?.map((v: Row) => (
+                          <div className="inviteRow" key={v.id}>
+                            <span>
+                              {v.role} ·{" "}
+                              {v.expires
+                                ? "Expires " +
+                                  new Date(v.expires).toLocaleString()
+                                : "Legacy code · no expiry"}
+                            </span>
+                            <button
+                              className="soft"
+                              onClick={() => {
+                                if (confirm("Revoke this unused invitation?"))
+                                  act(
+                                    "revoke",
+                                    { target: v.id },
+                                    undefined,
+                                    () => share(""),
+                                  );
+                              }}
+                            >
+                              Revoke
+                            </button>
+                          </div>
+                        ))}
                         {invite && (
-                          <blockquote>Single use · {invite}</blockquote>
+                          <blockquote>
+                            Single use · Expires in 24 hours
+                            <br />
+                            {invite}
+                          </blockquote>
                         )}
                       </>
                     )}

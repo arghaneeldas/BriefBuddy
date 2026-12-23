@@ -52,7 +52,15 @@ class Mongo:
     def list(self, user):
         return list(
             self.db.projects.find(
-                {"access": user}, {"name": 1, "domain": 1, "version": 1}
+                {"access": user},
+                {
+                    "name": 1,
+                    "domain": 1,
+                    "version": 1,
+                    "requirements.status": 1,
+                    "approval.version": 1,
+                    "draft.Human approval status": 1,
+                },
             )
         )
 
@@ -61,6 +69,20 @@ class Mongo:
 
     def close(self):
         self.client.close()
+
+
+def summary(p):
+    rows = p["requirements"]
+    return {
+        **{k: p[k] for k in ("_id", "name", "domain", "version")},
+        "total": len(rows),
+        "confirmed": sum(r["status"] == "Confirmed" for r in rows),
+        "stage": "Approved"
+        if p.get("approval")
+        else "Draft"
+        if p.get("draft")
+        else "Discovery",
+    }
 
 
 class Auth(Input):
@@ -271,7 +293,7 @@ def build(db=None):
     def projects(user=Depends(actor)):
         return {
             "user": user,
-            "projects": db.list(user),
+            "projects": [summary(p) for p in db.list(user)],
             "domains": list(DOMAINS),
             "queue": bool(os.getenv("REDIS_URL")),
             "ai": os.getenv("BB_SYNTHETIC_AI") == "enabled"
@@ -296,7 +318,15 @@ def build(db=None):
             ),
             None,
         )
-        check(invite, "Invalid invitation", 404)
+        check(
+            invite
+            and (
+                not invite.get("expires")
+                or datetime.fromisoformat(invite["expires"]) > datetime.now(UTC)
+            ),
+            "Invalid or expired invitation",
+            404,
+        )
         v = p["version"]
         p["invites"].remove(invite)
         p["members"][user] = invite["role"]

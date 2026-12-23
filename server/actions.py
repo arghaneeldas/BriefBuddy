@@ -1,3 +1,4 @@
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import HTTPException
@@ -42,6 +43,7 @@ class Action(Input):
         "board",
         "approve",
         "invite",
+        "revoke",
         "simulate",
         "analyse",
     ]
@@ -89,6 +91,18 @@ def view(p, user):
     return {
         **{k: v for k, v in p.items() if k not in ("members", "invites")},
         "role": p["members"][user],
+        "pendingInvites": [
+            {
+                "role": v["role"],
+                "id": v.get("id", digest(v["hash"])),
+                "expires": v.get("expires"),
+            }
+            for v in p["invites"]
+            if not v.get("expires")
+            or datetime.fromisoformat(v["expires"]) > datetime.now(UTC)
+        ]
+        if user == p["owner"]
+        else [],
         "questions": questions(p),
         "quality": quality(p),
         "verified": verify(p),
@@ -333,8 +347,26 @@ def apply(p, a, user, ai=None, board_run=review):
         p["draft"]["Human approval status"] = "Approved by " + user + " · " + t
     elif kind == "invite":
         check(a.status in ("Viewer", "Client"), "Invalid role")
-        p["invites"].append({"hash": digest(t), "role": a.status})
+        check(
+            not any(v["hash"] == digest(t) for v in p["invites"]),
+            "Code already issued",
+            409,
+        )
+        p["invites"].append(
+            {
+                "id": uid(),
+                "hash": digest(t),
+                "role": a.status,
+                "expires": (datetime.now(UTC) + timedelta(hours=24)).isoformat(),
+            }
+        )
         details.pop("text")
+    elif kind == "revoke":
+        invite = next(
+            (v for v in p["invites"] if v.get("id", digest(v["hash"])) == rid), None
+        )
+        check(invite, "Invitation no longer available", 404)
+        p["invites"].remove(invite)
     check(len(p["requirements"]) <= 200, "Split this project into smaller scopes.")
     record(p, user, kind, details, a.key)
     return True
