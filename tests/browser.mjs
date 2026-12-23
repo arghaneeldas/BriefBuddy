@@ -14,7 +14,21 @@ try {
     const click = async (name) =>
       page.getByRole("button", { name, exact: true }).click();
     await click("Create account");
-    await click("New project");
+    const checkWidth = async () => {
+      if (
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth + 1,
+        )
+      )
+        throw Error("Horizontal overflow at " + width);
+    };
+    await page.getByRole("heading", { name: /Project index/ }).waitFor();
+    await checkWidth();
+    await click("Pause motion");
+    await click("Enable motion");
+    await page.keyboard.press("Control+k");
+    await page.getByRole("dialog").getByRole("textbox").fill("new project");
+    await page.keyboard.press("Enter");
     await page.getByLabel("Project name").fill("Test booking");
     await page.getByLabel("Domain").selectOption("Booking");
     await click("Create project");
@@ -25,6 +39,11 @@ try {
       path: "screenshots/requirements-" + width + ".png",
       fullPage: true,
     });
+    await checkWidth();
+    await page.getByLabel("Search requirements").fill("fast");
+    if ((await page.locator(".requirement").count()) !== 1)
+      throw Error("Evidence filter");
+    await page.getByLabel("Search requirements").fill("");
     await click("Continue to discovery");
     await page
       .getByLabel("Your answer")
@@ -50,6 +69,20 @@ try {
       )
     )
       throw Error("Horizontal overflow");
+    await click("BriefBuddy project index");
+    await page.locator(".entry").first().waitFor();
+    await page.getByLabel("Search projects").fill("no such project");
+    await click("Clear filters");
+    await page.locator(".entry").first().waitFor();
+    await checkWidth();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    if (
+      (await page
+        .locator(".plane")
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName)) !== "none"
+    )
+      throw Error("Reduced motion");
     await page.close();
   }
 } finally {

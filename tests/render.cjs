@@ -27,12 +27,21 @@ const fixture = {
     },
   ],
   answers: [],
-  questions: { checkout: "Which payment methods?" },
+  questions: {
+    checkout: "Which payment methods should checkout support?",
+    privacy: "How long should we keep order records?",
+  },
   draft: {},
   changes: [],
   quality: [],
   ledger: [],
-  sources: [],
+  sources: [
+    {
+      id: "S1",
+      text: "Sell apples. Offer next-day delivery. Email receipts for paid orders.",
+      at: "2026-12-23",
+    },
+  ],
   verified: true,
   boards: [],
   versions: [],
@@ -89,6 +98,16 @@ for (let n = -1; n < 12; n++) {
   const body = renderToStaticMarkup(React.createElement(App));
   assert.match(body, /<h[12]/);
   assert(!body.includes("undefined"));
+  if (n === 0) {
+    assert.equal((body.match(/class="plane"/g) || []).length, 23);
+    assert.equal((body.match(/class="entry"/g) || []).length, list.length);
+    assert.match(body, /Pause motion/);
+    assert.match(body, /Search projects/);
+  }
+  if (n > 1) assert.equal((body.match(/aria-current="page"/g) || []).length, 1);
+  if (n === 4) assert.match(body, /class="interview"/);
+  if (n === 3) assert.match(body, /Search requirements/);
+  if (n === -1) assert(!body.includes('class="mast"'));
   if (process.env.PREVIEW_DIR) {
     const css = fs
       .readdirSync(path.join(base, "dist/assets"))

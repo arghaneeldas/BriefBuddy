@@ -8,18 +8,12 @@ import {
   LockKeyhole,
   Search,
   PlayCircle,
-  LayoutGrid,
-  FolderOpen,
-  MessagesSquare,
-  ListChecks,
-  Compass,
-  FileText,
+  Pause,
+  Play,
+  ArrowUpRight,
   Users,
-  GitBranch,
   ShieldCheck,
-  History,
   Download,
-  Settings,
   ArrowRight,
   Plus,
   ChevronRight,
@@ -34,7 +28,8 @@ import {
   NextStep,
   Illustration,
   Contours,
-  Portfolio,
+  Folio,
+  Jump,
   ProjectList,
   Relations,
 } from "./panels";
@@ -66,20 +61,7 @@ const nav = [
   "Reports",
   "Settings",
 ];
-const icons = [
-  LayoutGrid,
-  FolderOpen,
-  MessagesSquare,
-  ListChecks,
-  Compass,
-  FileText,
-  Users,
-  GitBranch,
-  ShieldCheck,
-  History,
-  Download,
-  Settings,
-];
+
 const sample =
   "Customers must be able to reserve a one-hour appointment. Staff can cancel a reservation. The booking page should be fast.";
 async function request(path: string, data?: Row) {
@@ -121,6 +103,24 @@ function App() {
   const [visible, showPassword] = useState(false);
   const [query, search] = useState(""),
     [filter, setFilter] = useState("All");
+  const [jump, setJump] = useState(false);
+  const [motion, setMotion] = useState(
+    () =>
+      typeof window === "undefined" ||
+      localStorage.getItem("briefbuddy-motion") !== "off",
+  );
+  useEffect(() => {
+    if (!account) return;
+    const press = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (!busy) setJump((v) => !v);
+      }
+      if (e.key === "Escape") toggle(false);
+    };
+    window.addEventListener("keydown", press);
+    return () => window.removeEventListener("keydown", press);
+  }, [account, busy]);
   const [progress, progressText] = useState("");
   const [filename, fileName] = useState("");
   const [text, write] = useState(""),
@@ -181,6 +181,7 @@ function App() {
   function navigate(n: number) {
     go(n);
     window.scrollTo(0, 0);
+    setJump(false);
     search("");
     setFilter("All");
     toggle(false);
@@ -391,20 +392,6 @@ function App() {
   );
   const projects = (
     <>
-      <div className="line">
-        <h2>Your projects</h2>
-        <button
-          onClick={() =>
-            page === 1
-              ? document
-                  .querySelector<HTMLInputElement>('input[name="name"]')
-                  ?.focus()
-              : navigate(1)
-          }
-        >
-          <Plus size={16} /> New project
-        </button>
-      </div>
       <ProjectList
         items={account.projects}
         onOpen={(x) =>
@@ -414,101 +401,212 @@ function App() {
     </>
   );
   return (
-    <div className="shell">
-      <aside className={menu ? "visible" : ""}>
-        <Brand />
-        <button className="mobile" onClick={() => toggle(false)}>
-          <X /> Close
-        </button>
-        {nav.map((n, i) => {
-          const Icon = icons[i];
-          return (
-            <React.Fragment key={n}>
-              {i === 0 && <small>Workspace</small>}
-              {i === 2 && <small>{p?.name || "Project tools"}</small>}
-              {i === 7 && <small>Review & delivery</small>}
-              <button
-                disabled={i > 1 && !p}
-                className={page === i ? "active" : ""}
-                onClick={() => {
-                  navigate(i);
-                  if (i < 2) task(refresh);
-                }}
-              >
-                <Icon size={17} />
-                {n}
-              </button>
-            </React.Fragment>
-          );
-        })}
-        <button
-          className="logout"
-          onClick={() =>
-            task(async () => {
-              await request("logout", {});
-              fileName("");
-              set(undefined);
-              setAccount(null);
-              reg(false);
-              navigate(0);
-              write("");
-            })
+    <div
+      className={"shell edition" + (motion ? "" : " still")}
+      data-page={page}
+    >
+      {jump && (
+        <Jump
+          items={account.projects}
+          nav={nav}
+          current={!!p}
+          close={() => setJump(false)}
+          onPage={(n) => {
+            navigate(n);
+            if (n < 2) task(refresh);
+          }}
+          onProject={(x) =>
+            task(async () => open(await request("projects/" + x._id)))
           }
+        />
+      )}
+      <header className="mast">
+        <button
+          className="wordmark"
+          aria-label="BriefBuddy project index"
+          onClick={() => {
+            navigate(0);
+            task(refresh);
+          }}
         >
-          <LogOut size={17} /> Sign out
+          <svg width="33" height="32" viewBox="0 0 33 32" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M0 5h9v22H0zM11 5h9v22h-9zM21 6l8-2 4 22-8 2z"
+            />
+          </svg>
+          BriefBuddy
         </button>
-      </aside>
-      <main>
-        <header>
-          <button className="mobile" onClick={() => toggle(true)}>
-            <Menu /> Menu
+        <div className="trail">
+          <button
+            onClick={() => {
+              navigate(0);
+              task(refresh);
+            }}
+          >
+            Projects
           </button>
-          <span className="crumb">
-            <Layers size={16} />
-            {page > 1 ? p?.name : "Workspace"}
-            <ChevronRight size={14} /> {nav[page]}
-          </span>
-          <span>
-            {page > 1 ? p?.role + " · v" + p?.version : "Synthetic data only"}
-          </span>
-        </header>
-        <div className="wrap">
-          <div className="line">
-            <div>
-              <h1>{nav[page]}</h1>
-              <p className="summary">
-                {
-                  [
-                    "Track project discovery and review progress.",
-                    "Set up a workspace or join a collaborator.",
-                    "Add the source material for your brief.",
-                    "Review each candidate against the original evidence.",
-                    "Resolve open questions with the client.",
-                    "Build and refine the project specification.",
-                    "Compare seven stakeholder perspectives.",
-                    "Explore dependencies before changing scope.",
-                    "Review criteria and the tests linked to them.",
-                    "Check decisions and sign off on the current version.",
-                    "Export a specification or review record.",
-                    "Manage access to this project.",
-                  ][page]
-                }
-              </p>
+          {page !== 0 && (
+            <>
+              <ChevronRight size={14} />
+              <span>{page === 1 ? "New project" : p?.name}</span>
+            </>
+          )}
+        </div>
+        <div className="tools">
+          <button
+            className="find"
+            aria-label="Find a page or project"
+            onClick={() => setJump(true)}
+          >
+            <Search size={16} />
+            <span>Jump to</span>
+            <kbd>⌘ / Ctrl K</kbd>
+          </button>
+          <button
+            className="motion"
+            aria-label={motion ? "Pause motion" : "Enable motion"}
+            title={motion ? "Pause motion" : "Enable motion"}
+            onClick={() => {
+              localStorage.setItem("briefbuddy-motion", motion ? "off" : "on");
+              setMotion(!motion);
+            }}
+          >
+            {motion ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+          <button
+            className="exit"
+            title="Sign out"
+            aria-label="Sign out"
+            onClick={() =>
+              task(async () => {
+                await request("logout", {});
+                fileName("");
+                set(undefined);
+                setAccount(null);
+                reg(false);
+                navigate(0);
+                write("");
+              })
+            }
+          >
+            <LogOut size={17} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+      <div className="studio">
+        {p && page > 1 && (
+          <>
+            <button
+              className="sectionsToggle"
+              onClick={() => toggle(!menu)}
+              aria-expanded={menu}
+            >
+              {menu ? <X size={16} /> : <Menu size={16} />} {nav[page]}{" "}
+              <span>Sections</span>
+            </button>
+            <nav
+              aria-label="Project sections"
+              className={"chapters" + (menu ? " expanded" : "")}
+            >
+              <div className="projectName">
+                <small>
+                  {p.domain} / v{p.version}
+                </small>
+                <strong>{p.name}</strong>
+                <span>{p.role}</span>
+              </div>
+              {nav.map((n, i) =>
+                i < 2 ? null : (
+                  <React.Fragment key={n}>
+                    {[2, 5, 9].includes(i) && (
+                      <small>
+                        {i === 2 ? "Define" : i === 5 ? "Develop" : "Deliver"}
+                      </small>
+                    )}
+                    <button
+                      aria-current={i === page ? "page" : undefined}
+                      onClick={() => navigate(i)}
+                    >
+                      <span>{String(i - 1).padStart(2, "0")}</span>
+                      {n}
+                    </button>
+                  </React.Fragment>
+                ),
+              )}
+            </nav>
+          </>
+        )}
+        <main className="wrap" key={(p?._id || "index") + page}>
+          {page === 0 ? (
+            <div className="indexCover">
+              <div>
+                <small className="eyebrow">
+                  <i /> Workspace &nbsp; / &nbsp;{" "}
+                  {new Date().toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </small>
+                <h1>
+                  Project <em>index</em>
+                  <b>.</b>
+                </h1>
+                <div className="indexActions">
+                  <button className="primary" onClick={() => navigate(1)}>
+                    <Plus size={18} /> New project
+                  </button>
+                  <button
+                    className="quiet"
+                    onClick={() => {
+                      navigate(1);
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLInputElement>(
+                            'input[name="invite"]',
+                          )
+                          ?.focus(),
+                      );
+                    }}
+                  >
+                    Join with code <ArrowUpRight size={16} />
+                  </button>
+                </div>
+              </div>
+              <Folio motion={motion} />
             </div>
-            {p && page > 1 && (
-              <button
-                className="soft"
-                onClick={() =>
-                  task(async () => {
-                    set(await request(url));
-                    alert(false);
-                  })
-                }
-              >
-                <RefreshCw size={15} /> Refresh
-              </button>
-            )}
-          </div>
+          ) : (
+            <div className="chapterTitle">
+              <div>
+                <small>
+                  {page === 1
+                    ? "Workspace"
+                    : "Section " + String(page - 1).padStart(2, "0") + " / 10"}
+                </small>
+                <h1>
+                  {page === 1 ? "New project" : nav[page]}
+                  <b>.</b>
+                </h1>
+              </div>
+              {page > 1 && p && (
+                <button
+                  className="sync"
+                  aria-label="Refresh project"
+                  title="Refresh project"
+                  onClick={() =>
+                    task(async () => {
+                      set(await request(url));
+                      alert(false);
+                    })
+                  }
+                >
+                  <RefreshCw size={17} />
+                </button>
+              )}
+            </div>
+          )}
           {message}
           {stale && (
             <div role="alert">
@@ -517,31 +615,7 @@ function App() {
             </div>
           )}
           <fieldset disabled={busy || (stale && page > 1)}>
-            {page === 0 && (
-              <>
-                <Portfolio items={account.projects} />
-                {!account.projects.length && (
-                  <section className="hero">
-                    <Contours />
-                    <small>Getting started</small>
-                    <h2>Turn your notes into a brief.</h2>
-                    <p>
-                      Capture a conversation, resolve open questions and review
-                      the proposal with your team.
-                    </p>
-                    <a
-                      className="soft"
-                      href="/pitch.html"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <PlayCircle size={16} /> View walkthrough
-                    </a>
-                  </section>
-                )}
-                {projects}
-              </>
-            )}
+            {page === 0 && projects}
             {page === 1 && (
               <>
                 <section>
@@ -637,7 +711,7 @@ function App() {
                   ].map(([s, v, i]) => (
                     <button key={s} onClick={() => navigate(Number(i))}>
                       <small>{s}</small>
-                      <strong>{v}</strong>
+                      <strong key={String(v)}>{v}</strong>
                     </button>
                   ))}
                 </div>
@@ -647,7 +721,7 @@ function App() {
                     {owner && (
                       <section>
                         <div className="line">
-                          <h2>Capture a conversation</h2>
+                          <h2>Conversation notes</h2>
                           <button
                             className="soft"
                             onClick={() =>
@@ -850,7 +924,7 @@ function App() {
                 {page === 4 && (
                   <>
                     {questions.length ? (
-                      <section>
+                      <section key={questions[0][0]} className="interview">
                         <small>Next question · {questions[0][0]}</small>
                         <h2>{questions[0][1]}</h2>
                         {can && (
@@ -916,8 +990,35 @@ function App() {
                         draft.
                       </Empty>
                     )}
+                    {draft.length > 0 && (
+                      <label className="toc">
+                        Jump to section
+                        <select
+                          aria-label="Proposal contents"
+                          value=""
+                          onChange={(e) =>
+                            document
+                              .getElementById("chapter-" + e.target.value)
+                              ?.scrollIntoView({ block: "start" })
+                          }
+                        >
+                          <option disabled value="">
+                            Contents · {draft.length} sections
+                          </option>
+                          {draft.map(([title], i) => (
+                            <option value={i} key={title}>
+                              {String(i + 1).padStart(2, "0")} / {title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     {draft.map(([k, v], i) => (
-                      <section key={k + v}>
+                      <section
+                        className="documentSection"
+                        id={"chapter-" + i}
+                        key={k + v}
+                      >
                         <small>{String(i + 1).padStart(2, "0")}</small>
                         <h3>{k}</h3>
                         <p>{v}</p>
@@ -1014,7 +1115,11 @@ function App() {
                         </details>
                         <div className="reviewgrid">
                           {board.reviews.map((x: Row) => (
-                            <section key={x.role} data-status={x.assessment}>
+                            <section
+                              key={x.role}
+                              data-status={x.assessment}
+                              className="voice"
+                            >
                               <small>{x.assessment}</small>
                               <h3>{x.role}</h3>
                               {x.advice && (
@@ -1349,8 +1454,14 @@ function App() {
               </>
             )}
           </fieldset>
-        </div>
-      </main>
+          <footer className="colophon">
+            <span>BriefBuddy / Synthetic data only</span>
+            <a href="/pitch.html" target="_blank" rel="noreferrer">
+              Walkthrough <ArrowUpRight size={14} />
+            </a>
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }

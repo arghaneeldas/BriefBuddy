@@ -50,3 +50,9 @@ Use the same Compose project name when upgrading a previous local installation. 
 Sign in with your existing credentials or select Create an account. New invitations expire after 24 hours. Old, unused codes stay valid until used or revoked by the owner in Settings. The dashboard counts your projects by stage, search matches names and domains, and requirement search covers IDs, text and evidence. Under Change intelligence, select a connected requirement to explore its prerequisites and dependants. Switching focus replaces unsaved preview text.
 
 For a browser-independent rendering check run `node tests/render.cjs` after installing web dependencies. This uses synthetic fixtures and covers initial markup only. Browser layout and interaction checks require the running build.
+
+## Studio interior
+
+The signed-in index groups projects by stage. Use Ctrl+K or Command+K to jump to a project or a section. Select a row to open its workspace, then use the numbered navigation or the Sections menu on small screens. Proposal contents jump to individual sections. The pause button remembers your motion preference on this device, and system reduced motion takes priority.
+
+The motion study is a separate read-only preview of six test layouts with synthetic fixtures. Only the preview navigation, replay and motion controls operate there. Rebuild the web container for the working UI. The local Docker command for the default project is `sudo docker compose -p briefbuddy up -d --build --no-deps web` when MongoDB, Redis and the worker are already running. Use the full stack command above for a cold start.
