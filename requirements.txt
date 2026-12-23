@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+pydantic>=2.10,<3
+uvicorn[standard]>=0.34,<1
+pymongo>=4.10,<5
+reportlab>=4.2,<5
+langgraph>=1,<2
+arq>=0.26,<1
+redis>=5,<6

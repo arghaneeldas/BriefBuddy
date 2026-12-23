@@ -1,0 +1,42 @@
+x-common: &common
+  build: .
+  environment:
+    MONGODB_URI: mongodb://mongo:27017/briefbuddy
+    APP_ORIGIN: http://localhost:8000
+    REDIS_URL: redis://redis:6379/0
+    BB_SYNTHETIC_AI: disabled
+  depends_on:
+    mongo:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+services:
+  web:
+    <<: *common
+    ports:
+      - "127.0.0.1:8000:8000"
+  worker:
+    <<: *common
+    command: ["arq","server.worker.WorkerSettings"]
+  mongo:
+    image: mongo:8
+    volumes:
+      - data:/data/db
+    healthcheck:
+      test: ["CMD","mongosh","--quiet","--eval","db.adminCommand('ping')"]
+      interval: 5s
+      retries: 20
+      timeout: 5s
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 10
+      timeout: 3s
+volumes:
+  data:
+  queue:

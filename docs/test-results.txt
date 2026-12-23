@@ -1,0 +1,15 @@
+test_access (test_flow.Flow.test_access) ... ok
+test_ai_disabled_and_queue_offline (test_flow.Flow.test_ai_disabled_and_queue_offline) ... ok
+test_board_citations (test_flow.Flow.test_board_citations) ... ok
+test_dependency_cycle_and_preview (test_flow.Flow.test_dependency_cycle_and_preview) ... ok
+test_full_signoff_and_pdf (test_flow.Flow.test_full_signoff_and_pdf) ... ok
+test_idempotency_and_tamper (test_flow.Flow.test_idempotency_and_tamper) ... ok
+test_ledger_change_and_invalid_provenance (test_flow.Flow.test_ledger_change_and_invalid_provenance) ... ok
+test_limits_and_validation (test_flow.Flow.test_limits_and_validation) ... ok
+test_shop (test_flow.Flow.test_shop) ... ok
+test_unsupported_evidence (test_flow.Flow.test_unsupported_evidence) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 4.459s
+
+OK
